@@ -1,0 +1,19 @@
+const express = require('express');
+const pool = require('./config/db');
+
+const app = express();
+app.use(express.json()); // แปลง JSON จาก Request Body
+
+const transactionRoute = require('./routes/transactionRoutes')
+app.use('/api/transactions',transactionRoute);
+// Health Check Endpoint
+app.get('/health', async (req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.status(200).json({ status: 'ok', database: 'connected' });
+  } catch (error) {
+    res.status(500).json({ status: 'error', message: error.message });
+  }
+});
+
+module.exports = app;

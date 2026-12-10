@@ -1,0 +1,48 @@
+const transactionService = require('../services/transactionService');
+
+async function createTransaction(req,res) {
+    try{
+        const result = await transactionService.createTransaction(req.body);
+        res.status(201).json({data : result})
+    }catch(error){
+        res.status(error.statusCode || 500).json({message : error.message});
+    }
+    
+}
+
+async function getAllTransactions(req,res){
+    try{
+        const transactions = await transactionService.getAllTransactions();
+        res.status(200).json({data : transactions});
+    }catch(error){
+        res.status(500).json({message : error.message})
+    }
+    
+}
+
+async function getTransactionById(req,res) {    
+    try{
+        const {id} = req.params;
+        const transaction = await transactionService.getTransactionById(id);
+
+        res.status(200).json({data : transaction});
+
+    }catch(error){
+        res.status(500).json({message : error.message})
+    }
+}
+
+async function  updateTransaction(req,res) {
+    try{
+        const {id} = req.params;
+        const payload  = req.body;
+
+        const result  = await transactionService.updateTransaction(id,payload);
+        res.status(200).json({data : result})
+    }catch(error){
+        res.status(error.statusCode || 500).json({ message: error.message });
+    }
+
+    
+}
+module.exports = {createTransaction,getAllTransactions,getTransactionById,updateTransaction}
