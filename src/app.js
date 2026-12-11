@@ -6,6 +6,11 @@ app.use(express.json()); // แปลง JSON จาก Request Body
 
 const transactionRoute = require('./routes/transactionRoutes')
 app.use('/api/transactions',transactionRoute);
+
+const categoryRoute = require('./routes/categoryRoutes')
+app.use('/api/categories',categoryRoute);
+
+
 // Health Check Endpoint
 app.get('/health', async (req, res) => {
   try {
