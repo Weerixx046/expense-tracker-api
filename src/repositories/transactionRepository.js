@@ -33,4 +33,11 @@ async function updateTransaction({id,type,amount,description,transaction_date}) 
     }
     return {id,type,amount,description:description || null,transaction_date};
 }
-module.exports ={createTransaction,findAllTransactions,getTransactionById,updateTransaction}
+async function deleteTransaction(id) {
+    const sql = `DELETE FROM transactions WHERE id = ?`;
+    const [row] = await pool.query(sql,[id])
+
+    if(row.affectedRows === 0)return false;
+    return true;
+}
+module.exports ={createTransaction,findAllTransactions,getTransactionById,updateTransaction,deleteTransaction}

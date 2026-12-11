@@ -57,6 +57,16 @@ async function updateTransaction(id,payload) {
         throw error;
         
     }
-    return updated
+    return updated;
 }
-module.exports = {createTransaction,getAllTransactions,getTransactionById,updateTransaction};
+
+async function deleteTransaction(id) {
+    const deleteResult = await transactionRepo.deleteTransaction(id);
+    if(!deleteResult){
+        const error = new Error('Transaction not found.');
+        error.statusCode = 404;
+        throw error;
+    }
+    return deleteResult;
+}
+module.exports = {createTransaction,getAllTransactions,getTransactionById,updateTransaction,deleteTransaction};

@@ -45,4 +45,16 @@ async function  updateTransaction(req,res) {
 
     
 }
-module.exports = {createTransaction,getAllTransactions,getTransactionById,updateTransaction}
+
+async function deleteTransaction(req,res) {
+    try{
+        const {id} = req.params;
+        const  result = await transactionService.deleteTransaction(id);
+        res.status(200).json({message : `Delete transaction id : ${id} Success`})
+    }catch(error){
+            res.status(error.statusCode || 500).json({message : error.message})
+    }
+    
+
+}
+module.exports = {createTransaction,getAllTransactions,getTransactionById,updateTransaction,deleteTransaction}
