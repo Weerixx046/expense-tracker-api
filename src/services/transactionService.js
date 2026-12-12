@@ -3,7 +3,7 @@ const transactionRepo = require('../repositories/transactionRepository');
 const categoriesRepo= require('../repositories/categoryRepository');
 function createBadRequestError(message){
     const error = new Error(message)
-    error.stutusCode = 400;
+    error.statusCode = 400;
     return error;
 }
 function createNotFoundTransactionError(){
@@ -97,4 +97,47 @@ async function deleteTransaction(id) {
     }
     return deleteResult;
 }
-module.exports = {createTransaction,getAllTransactions,getTransactionById,updateTransaction,deleteTransaction};
+
+async function searchTransactions(query) {
+    const { type, category_id, start_date, end_date } = query;
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.max(1, Math.min(100, parseInt(query.limit, 10) || 10));
+    const offset = (page - 1) * limit;
+
+    if (type && !['income', 'expense'].includes(type)) {
+        throw createBadRequestError("type must be 'income' or 'expense'");
+    }
+    if( (start_date && !/^\d{4}-\d{2}-\d{2}$/.test(start_date)) && ((end_date && !/^\d{4}-\d{2}-\d{2}$/.test(end_date)))){
+        throw createBadRequestError('date must be in YYYY-MM-DD format');
+    }
+    const {rows,total} = await transactionRepo.searchTransactions({type,category_id,start_date,end_date,limit,offset});
+    const totalPages = Math.ceil(total / limit);
+    return {
+        data: rows,
+        pagination: { page, limit, total, totalPages }
+    };
+}
+async function monthySummary(query) {
+    let {month,year} = query;
+    var today = new Date();
+
+    if(!month) month =  String(today.getMonth() + 1).padStart(2, '0');
+    if(!year) year = String(today.getFullYear());
+    
+    if(Number(month) <=0 || Number(month)>12)throw createBadRequestError("Month must in 01 - 12 ")
+    if(!/^\d{4}$/.test(year)) throw createBadRequestError("Year must be yyyy");
+    if(month.length <2) month = '0'+ month;
+
+    const row = await transactionRepo.monthlySummary(month, year);
+    const total_income = Number(row.total_income);
+    const total_expense = Number(row.total_expense);
+
+    return {
+        month,
+        year,
+        total_income,
+        total_expense,
+        balance: total_income - total_expense
+    };
+}
+module.exports = {createTransaction,getAllTransactions,getTransactionById,updateTransaction,deleteTransaction,searchTransactions,monthySummary};

@@ -44,4 +44,54 @@ async function deleteTransaction(id) {
     if(row.affectedRows === 0)return false;
     return true;
 }
-module.exports ={createTransaction,findAllTransactions,getTransactionById,updateTransaction,deleteTransaction}
+
+async function searchTransactions({ type, category_id, start_date, end_date, limit, offset }) {
+  const conditions = [];
+  const params = [];
+
+  if (type) {
+    conditions.push('t.type = ?');
+    params.push(type);
+  }
+  if (category_id) {
+    conditions.push('t.category_id = ?');
+    params.push(category_id);
+  }
+  if (start_date) {
+    conditions.push('t.transaction_date >= ?');
+    params.push(start_date);
+  }
+  if (end_date) {
+    conditions.push('t.transaction_date <= ?');
+    params.push(end_date);
+  }
+
+  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+  const dataSql = `
+    SELECT t.id, t.type, t.amount, t.description, t.transaction_date,
+           t.category_id, cat.name AS category_name, t.created_at
+    FROM transactions AS t
+    LEFT JOIN categories AS cat ON cat.id = t.category_id
+    ${whereClause}
+    ORDER BY t.transaction_date DESC, t.created_at DESC
+    LIMIT ? OFFSET ?
+  `;
+  const [rows] = await pool.query(dataSql, [...params, limit, offset]);
+
+  const countSql = `SELECT COUNT(*) AS total FROM transactions AS t ${whereClause}`;
+  const [countRows] = await pool.query(countSql, params);
+
+  return { rows, total: countRows[0].total };
+}
+
+async function monthlySummary(mounth,year) {
+    const sql = `SELECT
+                  COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0) AS total_income,
+                  COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0) AS total_expense
+                  FROM transactions
+                  WHERE MONTH(transaction_date) = ? AND YEAR(transaction_date) = ?`;
+    const [rows] = await pool.query(sql,[mounth,year]);
+    return rows[0]
+}
+module.exports ={createTransaction,findAllTransactions,getTransactionById,updateTransaction,deleteTransaction,searchTransactions,monthlySummary}

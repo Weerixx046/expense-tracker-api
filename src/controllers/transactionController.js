@@ -57,4 +57,23 @@ async function deleteTransaction(req,res) {
     
 
 }
-module.exports = {createTransaction,getAllTransactions,getTransactionById,updateTransaction,deleteTransaction}
+
+async function searchTransactions(req,res) {
+    try{
+        const result = await transactionService.searchTransactions(req.query);
+        res.status(200).json({data : result.data,pagination : result.pagination});
+  
+    }catch(error){
+        res.status(error.statusCode || 500).json({message:error.message});
+    }
+}
+
+async function monthySummary(req,res){
+    try{
+        const result = await transactionService.monthySummary(req.query);
+        res.status(200).json({data:result});
+    }catch(error){
+        res.status(error.statusCode || 500).json({message : error.message});
+    }
+}
+module.exports = {createTransaction,getAllTransactions,getTransactionById,updateTransaction,deleteTransaction,searchTransactions,monthySummary}
