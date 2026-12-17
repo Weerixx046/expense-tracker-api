@@ -14,7 +14,7 @@ function createNotFoundError(){
     
 }
 
-async function createCategory(payload){
+async function createCategory(user_id,payload){
     const {name,type} = payload;
     
     if(!['income','expense'].includes(type)){
@@ -24,24 +24,24 @@ async function createCategory(payload){
         throw createBadRequest('name is required');
     }
 
-    const newCategory = {id : crypto.randomUUID(),name,type};
+    const newCategory = {id : crypto.randomUUID(),name : name.trim(),type,user_id};
 
     return await categoriesRepo.createCategory(newCategory);
 }
 
-async function findAllCategories() {
-    return await categoriesRepo.findAllCategories();
+async function findAllCategories(user_id) {
+    return await categoriesRepo.findAllCategories(user_id);
 }
 
-async function findCategoryById(id) {
-    const rows = await categoriesRepo.findCategoryById(id);
+async function findCategoryById(id,user_id) {
+    const rows = await categoriesRepo.findCategoryById(id,user_id);
     if(!rows){
         throw createNotFoundError();
     }
     return rows;
 }
 
-async function updateCategory(id,payload) {
+async function updateCategory(id,payload,user_id) {
     const {name,type} = payload
 
     if(!['income','expense'].includes(type)){
@@ -50,7 +50,7 @@ async function updateCategory(id,payload) {
     if (!name || typeof name !== 'string' || name.trim() === '') {
         throw createBadRequest('name is required');
     }
-    const updated =  await categoriesRepo.updateCategory({id,name,type});
+    const updated =  await categoriesRepo.updateCategory({id,name,type,user_id});
 
     if(!updated){
         throw createNotFoundError();
@@ -58,8 +58,8 @@ async function updateCategory(id,payload) {
     return updated;
 }
 
-async function deleteCategory(id) {
-    const deleteResult = await categoriesRepo.deleteCategory(id);
+async function deleteCategory(id,user_id) {
+    const deleteResult = await categoriesRepo.deleteCategory(id,user_id);
     if(!deleteResult){
         throw createNotFoundError();
     }

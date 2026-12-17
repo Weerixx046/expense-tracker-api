@@ -1,7 +1,10 @@
 const express = require('express')
 const router = express.Router();
-
 const categoryController = require('../controllers/categoryController')
+const authMiddleware = require('../middlewares/authMiddle')
+
+router.use(authMiddleware.authenticateToken);
+
 router.post('/',categoryController.createCategory);
 
 router.get('/',categoryController.findAllCategories);

@@ -1,6 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const transactionController = require('../controllers/transactionController');
+const authMiddleware = require('../middlewares/authMiddle')
+
+router.use(authMiddleware.authenticateToken);
 
 router.post('/',transactionController.createTransaction);
 router.get('/',transactionController.getAllTransactions);

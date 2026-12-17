@@ -18,13 +18,13 @@ function createNotFoundCategoryError(){
     return error;
 }
 
-async function loadCategoryById(id){
-    return await categoriesRepo.findCategoryById(id);
+async function loadCategoryById(id,user_id){
+    return await categoriesRepo.findCategoryById(id,user_id);
 }
 
-async function createTransaction(payload){
+async function createTransaction(payload,user_id){
     const {type,amount,description,transaction_date,category_id} = payload;
-    const category = await loadCategoryById(category_id);
+    const category = await loadCategoryById(category_id,user_id);
     if(category_id){
         if(!category){
             throw createNotFoundCategoryError();
@@ -44,22 +44,24 @@ async function createTransaction(payload){
         throw createBadRequestError('transaction_date must be in YYYY-MM-DD format');
     }
     const newTransaction = {
-        id: crypto.randomUUID(),type,amount,description,transaction_date,category_id
+        id: crypto.randomUUID(),type,amount,description,transaction_date,user_id,category_id
     };
     return await transactionRepo.createTransaction(newTransaction);
 }
 
-async function getAllTransactions() {
-    return await transactionRepo.findAllTransactions();
+async function getAllTransactions(user_id) {
+    return await transactionRepo.findAllTransactions(user_id);
 }
 
-async function getTransactionById(id) {
-    return await transactionRepo.getTransactionById(id);    
+async function getTransactionById(id,user_id) {
+    const row = await transactionRepo.getTransactionById(id,user_id);
+    if(!row) throw createNotFoundTransactionError();
+    return row;
 }
 
-async function updateTransaction(id,payload) {
+async function updateTransaction(id,payload,user_id) {
     const {type,amount,description,transaction_date,category_id} = payload;
-    const category = await loadCategoryById(category_id);
+    const category = await loadCategoryById(category_id,user_id);
     if(category_id){
         if(!category){
             throw createNotFoundCategoryError();
@@ -80,7 +82,7 @@ async function updateTransaction(id,payload) {
     }
 
     const  updated = await transactionRepo.updateTransaction({
-        id,type,amount,description,transaction_date,category_id
+        id,type,amount,description,transaction_date,user_id,category_id
     })
 
     if(!updated){
@@ -90,15 +92,15 @@ async function updateTransaction(id,payload) {
     return updated;
 }
 
-async function deleteTransaction(id) {
-    const deleteResult = await transactionRepo.deleteTransaction(id);
+async function deleteTransaction(id,user_id) {
+    const deleteResult = await transactionRepo.deleteTransaction(id,user_id);
     if(!deleteResult){
         throw createNotFoundTransactionError();
     }
     return deleteResult;
 }
 
-async function searchTransactions(query) {
+async function searchTransactions(query,user_id) {
     const { type, category_id, start_date, end_date } = query;
     const page = Math.max(1, parseInt(query.page, 10) || 1);
     const limit = Math.max(1, Math.min(100, parseInt(query.limit, 10) || 10));
@@ -110,14 +112,14 @@ async function searchTransactions(query) {
     if( (start_date && !/^\d{4}-\d{2}-\d{2}$/.test(start_date)) && ((end_date && !/^\d{4}-\d{2}-\d{2}$/.test(end_date)))){
         throw createBadRequestError('date must be in YYYY-MM-DD format');
     }
-    const {rows,total} = await transactionRepo.searchTransactions({type,category_id,start_date,end_date,limit,offset});
+    const {rows,total} = await transactionRepo.searchTransactions({type,category_id,start_date,end_date,limit,offset},user_id);
     const totalPages = Math.ceil(total / limit);
     return {
         data: rows,
         pagination: { page, limit, total, totalPages }
     };
 }
-async function monthySummary(query) {
+async function monthySummary(query,user_id) {
     let {month,year} = query;
     var today = new Date();
 
@@ -128,7 +130,7 @@ async function monthySummary(query) {
     if(!/^\d{4}$/.test(year)) throw createBadRequestError("Year must be yyyy");
     if(month.length <2) month = '0'+ month;
 
-    const row = await transactionRepo.monthlySummary(month, year);
+    const row = await transactionRepo.monthlySummary(month, year,user_id);
     const total_income = Number(row.total_income);
     const total_expense = Number(row.total_expense);
 

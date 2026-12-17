@@ -10,6 +10,9 @@ app.use('/api/transactions',transactionRoute);
 const categoryRoute = require('./routes/categoryRoutes')
 app.use('/api/categories',categoryRoute);
 
+const authRoutes = require('./routes/authRoutes')
+app.use('/api/auth',authRoutes);
+
 
 // Health Check Endpoint
 app.get('/health', async (req, res) => {
