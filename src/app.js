@@ -1,7 +1,7 @@
+require('dotenv').config();
 const express = require('express');
-const pool = require('./config/db');
-
 const app = express();
+const pool = require('./config/db');
 app.use(express.json()); // แปลง JSON จาก Request Body
 
 const transactionRoute = require('./routes/transactionRoutes')

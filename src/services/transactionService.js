@@ -24,15 +24,7 @@ async function loadCategoryById(id,user_id){
 
 async function createTransaction(payload,user_id){
     const {type,amount,description,transaction_date,category_id} = payload;
-    const category = await loadCategoryById(category_id,user_id);
-    if(category_id){
-        if(!category){
-            throw createNotFoundCategoryError();
-        }
-        if(category.type !== type){
-            throw createBadRequestError("type must  match with category")
-        }
-    }
+    
     if(!['income','expense'].includes(type)){
         throw createBadRequestError("type must be 'income' or 'expense'");
 
@@ -42,6 +34,15 @@ async function createTransaction(payload,user_id){
     }
     if(!transaction_date || !/^\d{4}-\d{2}-\d{2}$/.test(transaction_date)){
         throw createBadRequestError('transaction_date must be in YYYY-MM-DD format');
+    }
+    const category = await loadCategoryById(category_id,user_id);
+    if(category_id){
+        if(!category){
+            throw createNotFoundCategoryError();
+        }
+        if(category.type !== type){
+            throw createBadRequestError("type must  match with category")
+        }
     }
     const newTransaction = {
         id: crypto.randomUUID(),type,amount,description,transaction_date,user_id,category_id
@@ -61,15 +62,7 @@ async function getTransactionById(id,user_id) {
 
 async function updateTransaction(id,payload,user_id) {
     const {type,amount,description,transaction_date,category_id} = payload;
-    const category = await loadCategoryById(category_id,user_id);
-    if(category_id){
-        if(!category){
-            throw createNotFoundCategoryError();
-        }
-        if(category.type !== type){
-            throw createBadRequestError("type must  match with category")
-        }
-    }
+
     if(!['income','expense'].includes(type)){
         throw createBadRequestError("type must be 'income' or 'expense'");
 
@@ -79,6 +72,15 @@ async function updateTransaction(id,payload,user_id) {
     }
     if(!transaction_date || !/^\d{4}-\d{2}-\d{2}$/.test(transaction_date)){
         throw createBadRequestError('transaction_date must be in YYYY-MM-DD format');
+    }
+    const category = await loadCategoryById(category_id,user_id);
+    if(category_id){
+        if(!category){
+            throw createNotFoundCategoryError();
+        }
+        if(category.type !== type){
+            throw createBadRequestError("type must  match with category")
+        }
     }
 
     const  updated = await transactionRepo.updateTransaction({
@@ -119,27 +121,28 @@ async function searchTransactions(query,user_id) {
         pagination: { page, limit, total, totalPages }
     };
 }
-async function monthySummary(query,user_id) {
-    let {month,year} = query;
-    var today = new Date();
+ async function monthySummary(query, user_id) {
+  const today = new Date();
+  const month = Number(query.month ?? (today.getMonth() + 1));
+  const year = Number(query.year ?? today.getFullYear());
 
-    if(!month) month =  String(today.getMonth() + 1).padStart(2, '0');
-    if(!year) year = String(today.getFullYear());
-    
-    if(Number(month) <=0 || Number(month)>12)throw createBadRequestError("Month must in 01 - 12 ")
-    if(!/^\d{4}$/.test(year)) throw createBadRequestError("Year must be yyyy");
-    if(month.length <2) month = '0'+ month;
+  if (!Number.isInteger(month) || month < 1 || month > 12) {
+    throw createBadRequestError('Month must be between 1 and 12');
+  }
+  if (!Number.isInteger(year) || year < 1900 || year > 2100) {
+    throw createBadRequestError('Year must be between 1900 and 2100');
+  }
 
-    const row = await transactionRepo.monthlySummary(month, year,user_id);
-    const total_income = Number(row.total_income);
-    const total_expense = Number(row.total_expense);
+  const row = await transactionRepo.monthlySummary(month, year, user_id);
+  const total_income = Number(row.total_income);
+  const total_expense = Number(row.total_expense);
 
-    return {
-        month,
-        year,
-        total_income,
-        total_expense,
-        balance: total_income - total_expense
-    };
-}
+  return {
+    month,
+    year,
+    total_income,
+    total_expense,
+    balance: total_income - total_expense
+  };
+}   
 module.exports = {createTransaction,getAllTransactions,getTransactionById,updateTransaction,deleteTransaction,searchTransactions,monthySummary};

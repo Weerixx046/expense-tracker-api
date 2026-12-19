@@ -2,11 +2,7 @@ const authRepo = require('../repositories/authRepository');
 const crypto = require('crypto')
 const bcrypt = require('bcrypt');
 
-const jwt = require('jsonwebtoken')
-require('dotenv').config();
-const secret = process.env.JWT_SECRET;
-const expire = process.env.JWT_EXPIRES_IN;
-
+const jwt = require('jsonwebtoken');
 
 function createError(message, statusCode) {
   const error = new Error(message);
@@ -35,7 +31,7 @@ async function register(payload) {
     return  await authRepo.register(id,name,email,password_hash);
 }
 async function login({email,plain_password}) {
-    if(!email || !plain_password) throw createError('Email and password are required.',400);
+    if (!email || !email.trim() || !plain_password || !plain_password.trim()) throw createError('Email and password are required.',400);
 
     const user = await authRepo.findUserByEmail(email);
     if(!user) throw createError("Invalid Email or Password");

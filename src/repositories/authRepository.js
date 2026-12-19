@@ -20,4 +20,5 @@ async function findUserById(id) {
     return row[0];
 }
 
+
 module.exports = {register,findUserByEmail,findUserByEmail,findUserById};
